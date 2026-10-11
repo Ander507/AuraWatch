@@ -17,11 +17,12 @@ const BAD_TTL_MS = 1000 * 60 * 5;
 const modelCache = new Map<string, string>();
 
 // Prefer these before listModels — cuts a cold-start RTT when cache is empty (Vercel).
+// Gemini 3.8 Flash first. Older flash ids are only a 404 fallback.
 const KNOWN_FLASH_MODELS = [
+	'models/gemini-3.8-flash',
 	'models/gemini-2.5-flash',
 	'models/gemini-2.0-flash',
-	'models/gemini-flash-latest',
-	'models/gemini-1.5-flash'
+	'models/gemini-flash-latest'
 ];
 
 function keyId(k: string) {
@@ -98,32 +99,27 @@ export async function discoverModelViaList(apiKey: string): Promise<string | nul
 
 		const data = await resp.json();
 		const models: any[] = data?.models || [];
-
-		for (const model of models) {
+		const usable = models.filter((model) => {
 			const name: string | undefined = model?.name;
 			const methods: string[] = model?.supportedGenerationMethods || [];
-			if (
-				name &&
-				name.toLowerCase().includes('gemini') &&
-				methods.includes('generateContent') &&
-				name.toLowerCase().includes('flash')
-			) {
-				modelCache.set(keyId(apiKey), name);
-				return name;
+			return Boolean(
+				name && name.toLowerCase().includes('gemini') && methods.includes('generateContent')
+			);
+		});
+		const names = new Set(usable.map((model) => model.name as string));
+
+		for (const known of KNOWN_FLASH_MODELS) {
+			if (names.has(known)) {
+				modelCache.set(keyId(apiKey), known);
+				return known;
 			}
 		}
 
-		for (const model of models) {
-			const name: string | undefined = model?.name;
-			const methods: string[] = model?.supportedGenerationMethods || [];
-			if (
-				name &&
-				name.toLowerCase().includes('gemini') &&
-				methods.includes('generateContent')
-			) {
-				modelCache.set(keyId(apiKey), name);
-				return name;
-			}
+		const flash = usable.find((model) => String(model.name).toLowerCase().includes('flash'));
+		const picked = (flash?.name as string | undefined) || (usable[0]?.name as string | undefined);
+		if (picked) {
+			modelCache.set(keyId(apiKey), picked);
+			return picked;
 		}
 
 		return null;
@@ -187,23 +183,50 @@ export async function getWorkingGeminiKey(): Promise<{ key: string; model: strin
 	throw new Error(lastErr);
 }
 
+/** Gemini 3+ takes thinkingLevel. 2.5 rejects it, so only attach it on 3.x. */
+function supportsThinkingLevel(modelPath: string) {
+	return /gemini-3/i.test(modelPath);
+}
+
+/** Skip thought summaries so JSON parsers see the answer, not the reasoning. */
+function geminiAnswerText(data: any): string {
+	const parts: any[] = data?.candidates?.[0]?.content?.parts || [];
+	const chunks = parts
+		.filter((part) => part && typeof part.text === 'string' && part.thought !== true)
+		.map((part) => part.text as string);
+	if (chunks.length) return chunks.join('');
+	const txt = parts[0]?.text ?? '';
+	return typeof txt === 'string' ? txt : JSON.stringify(txt);
+}
+
+function generationBody(
+	promptText: string,
+	modelPath: string,
+	opts?: { json?: boolean; maxOutputTokens?: number }
+) {
+	const generationConfig: Record<string, unknown> = {
+		// bumping token limits and sanitizing gemini response strings so json parsing never crashes into catalog fallback
+		maxOutputTokens: opts?.maxOutputTokens ?? 4096,
+		// json mime makes gemini less chaotic (sometimes)
+		...(opts?.json ? { responseMimeType: 'application/json' } : {})
+	};
+	// Gemini 3.8 rejects temperature / topP / topK. thinkingLevel replaces thinkingBudget.
+	// "low" keeps recommend latency close to the old flash path. minimal is invalid on 3.8.
+	if (supportsThinkingLevel(modelPath)) {
+		generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+	}
+	return {
+		contents: [{ parts: [{ text: promptText }] }],
+		generationConfig
+	};
+}
+
 export async function callGeminiFlash(
 	promptText: string,
-	opts?: { model?: string; json?: boolean; maxOutputTokens?: number; temperature?: number }
+	opts?: { model?: string; json?: boolean; maxOutputTokens?: number }
 ) {
 	const theKeys = grabKeysFromEnv();
 	if (!theKeys.length) throw new Error('no GEMINI_API_KEYS configured');
-
-	const body: Record<string, any> = {
-		contents: [{ parts: [{ text: promptText }] }],
-		generationConfig: {
-			temperature: opts?.temperature ?? 0.7,
-			// bumping token limits and sanitizing gemini response strings so json parsing never crashes into catalog fallback
-			maxOutputTokens: opts?.maxOutputTokens ?? 4096,
-			// json mime makes gemini less chaotic (sometimes)
-			...(opts?.json ? { responseMimeType: 'application/json' } : {})
-		}
-	};
 
 	let lastErr: any = null;
 
@@ -233,7 +256,7 @@ export async function callGeminiFlash(
 			const res = await fetch(url, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(body)
+				body: JSON.stringify(generationBody(promptText, modelPath, opts))
 			});
 
 			if (res.status === 429) {
@@ -269,14 +292,14 @@ export async function callGeminiFlash(
 					const res2 = await fetch(retryUrl, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify(body)
+						body: JSON.stringify(generationBody(promptText, retryModel, opts))
 					});
 					if (res2.ok) {
 						const data = await res2.json();
-						const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+						const txt = geminiAnswerText(data);
 						startIdx = (idx + 1) % theKeys.length;
 						return {
-							text: typeof txt === 'string' ? txt : JSON.stringify(txt),
+							text: txt,
 							raw: data,
 							keyUsed: keyId(keyToUse),
 							model: retryModel
@@ -291,15 +314,15 @@ export async function callGeminiFlash(
 								{
 									method: 'POST',
 									headers: { 'Content-Type': 'application/json' },
-									body: JSON.stringify(body)
+									body: JSON.stringify(generationBody(promptText, listed, opts))
 								}
 							);
 							if (res3.ok) {
 								const data = await res3.json();
-								const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+								const txt = geminiAnswerText(data);
 								startIdx = (idx + 1) % theKeys.length;
 								return {
-									text: typeof txt === 'string' ? txt : JSON.stringify(txt),
+									text: txt,
 									raw: data,
 									keyUsed: keyId(keyToUse),
 									model: listed
@@ -321,7 +344,7 @@ export async function callGeminiFlash(
 			}
 
 			const data = await res.json();
-			const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+			const txt = geminiAnswerText(data);
 			const finishReason = data?.candidates?.[0]?.finishReason;
 			if (finishReason && finishReason !== 'STOP') {
 				console.warn('gemini finishReason', finishReason, 'len', String(txt).length);
@@ -330,7 +353,7 @@ export async function callGeminiFlash(
 			startIdx = (idx + 1) % theKeys.length;
 
 			return {
-				text: typeof txt === 'string' ? txt : JSON.stringify(txt),
+				text: txt,
 				raw: data,
 				keyUsed: keyId(keyToUse),
 				model: modelPath,

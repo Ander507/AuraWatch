@@ -108,15 +108,13 @@ import {
 	parseRecDepth,
 	recDepthPromptBlock,
 	recDepthStrictRule,
-	recDepthTemperature,
 	type RecDepth
 } from '$lib/recDepth';
 
-function geminiGenOpts(depth: RecDepth) {
+function geminiGenOpts() {
 	return {
 		json: true as const,
-		maxOutputTokens: 4096,
-		temperature: recDepthTemperature(depth)
+		maxOutputTokens: 4096
 	};
 }
 
@@ -1055,7 +1053,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 		try {
 			// json mode + fat token budget (3072) last time it truncated mid-object lol
-			const gemini = await callGeminiFlash(musicPrompt, geminiGenOpts(depth));
+			const gemini = await callGeminiFlash(musicPrompt, geminiGenOpts());
 			let songRecs: GeminiSongRec[];
 			try {
 				songRecs = parseGeminiSongRecs(gemini.text);
@@ -1160,7 +1158,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		const priceLabel = priceRangeBadge(priceRange);
 
 		try {
-			const gemini = await callGeminiFlash(gamesPrompt, geminiGenOpts(depth));
+			const gemini = await callGeminiFlash(gamesPrompt, geminiGenOpts());
 			let gameRecs: GeminiGameRec[];
 			try {
 				gameRecs = parseGeminiGameRecs(gemini.text);
@@ -1300,7 +1298,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		);
 
 		try {
-			const gemini = await callGeminiFlash(booksPrompt, geminiGenOpts(depth));
+			const gemini = await callGeminiFlash(booksPrompt, geminiGenOpts());
 			let bookRecs;
 			try {
 				bookRecs = parseGeminiBookRecs(gemini.text);
@@ -1406,7 +1404,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			let boardRecs: ReturnType<typeof parseGeminiBoardRecs> = [];
 			let parseFailedTwice = false;
 			for (let attempt = 0; attempt < 2; attempt++) {
-				const gemini = await callGeminiFlash(boardPrompt, geminiGenOpts(depth));
+				const gemini = await callGeminiFlash(boardPrompt, geminiGenOpts());
 				try {
 					// making sure we actually use the repair pass for board games so it stops exploding
 					boardRecs = parseGeminiBoardRecs(gemini.text);
@@ -1536,7 +1534,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			let robloxRecs: ReturnType<typeof parseGeminiRobloxRecs> = [];
 			let parseFailedTwice = false;
 			for (let attempt = 0; attempt < 2; attempt++) {
-				const gemini = await callGeminiFlash(robloxPrompt, geminiGenOpts(depth));
+				const gemini = await callGeminiFlash(robloxPrompt, geminiGenOpts());
 				try {
 					robloxRecs = parseGeminiRobloxRecs(gemini.text);
 					parseFailedTwice = false;
@@ -1661,7 +1659,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		);
 
 		try {
-			const gemini = await callGeminiFlash(vibeBundlePrompt, geminiGenOpts(depth));
+			const gemini = await callGeminiFlash(vibeBundlePrompt, geminiGenOpts());
 			let bundle;
 			try {
 				bundle = parseGeminiVibeBundle(gemini.text);
@@ -1934,7 +1932,7 @@ export const POST: RequestHandler = async ({ request }) => {
 				excludeTitles,
 				depth
 			});
-			const gemini = await callGeminiFlash(prompt, geminiGenOpts(depth));
+			const gemini = await callGeminiFlash(prompt, geminiGenOpts());
 			const parsedRecs = parseGeminiRecs(gemini.text);
 			if (!parsedRecs.length) throw new Error('gemini returned no recommendations');
 			const decadeFiltered = decade

@@ -32,12 +32,6 @@ export function parseRecDepth(raw: unknown): RecDepth {
 	return REC_DEPTH_DEFAULT;
 }
 
-export function recDepthTemperature(depth: RecDepth): number {
-	if (depth === 'hidden_gem') return 0.85;
-	if (depth === 'popular') return 0.55;
-	return 0.7;
-}
-
 export function recDepthPromptBlock(depth: RecDepth): string {
 	if (depth === 'hidden_gem') {
 		return `- Obscurity / Niche (HARD): Exclude universally known blockbuster titles or top 50 all-time entries. Recommend highly rated, niche, indie, or cult-classic entries with matching aesthetic aura.`;
