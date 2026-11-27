@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { ui, setUiTheme, setDeskMode, setGlass } from '$lib/uiTheme.svelte';
+	import { ui, setUiTheme, setDeskMode } from '$lib/uiTheme.svelte';
 
 	let uiTheme = $derived(ui.theme);
 	let deskMode = $derived(ui.deskMode);
-	let glass = $derived(ui.glass);
 
 	function toggleDeskMode() {
 		setDeskMode(deskMode === 'dark' ? 'light' : 'dark');
@@ -16,17 +15,8 @@
 		<button
 			type="button"
 			class="theme-seg-btn"
-			class:active={glass}
-			aria-pressed={glass}
-			onclick={setGlass}
-		>
-			Glass
-		</button>
-		<button
-			type="button"
-			class="theme-seg-btn"
-			class:active={uiTheme === 'minimal' && !glass}
-			aria-pressed={uiTheme === 'minimal' && !glass}
+			class:active={uiTheme === 'minimal'}
+			aria-pressed={uiTheme === 'minimal'}
 			onclick={() => setUiTheme('minimal')}
 		>
 			Minimal
@@ -81,7 +71,7 @@
 
 	.theme-segment {
 		display: inline-grid;
-		grid-template-columns: auto auto auto;
+		grid-template-columns: auto auto;
 		gap: 0;
 		border-radius: 8px;
 		overflow: hidden;

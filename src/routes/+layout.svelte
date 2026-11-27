@@ -1,6 +1,5 @@
 <script lang="ts">
 	import './layout.css';
-	import '$lib/styles/glass.css';
 	import { onMount } from 'svelte';
 	import { dev } from '$app/environment';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';

@@ -74,27 +74,6 @@
 				}
 			}
 		</style>
-		<!-- set the glass skin before first paint so nobody sees the old theme flash -->
-		<script>
-			(function () {
-				var d = document.documentElement;
-				try {
-					var g = localStorage.getItem('aurawatch_glass');
-					var t = localStorage.getItem('aurawatch_ui');
-					var m = localStorage.getItem('aurawatch_desk_mode') === 'dark' ? 'dark' : 'light';
-					var on = g === 'on' || (g === null && t === null);
-					d.setAttribute('data-glass', on ? 'on' : 'off');
-					if (on) {
-						d.setAttribute('data-desk', m);
-						d.setAttribute('data-ui', 'minimal');
-						d.style.background = m === 'dark' ? '#060a17' : '#e8eef4';
-						d.style.colorScheme = m;
-					}
-				} catch (e) {
-					d.setAttribute('data-glass', 'on');
-				}
-			})();
-		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
