@@ -100,9 +100,7 @@
 		name="description"
 		content={`Shared vibe list${data.list.ownerName ? ` by ${data.list.ownerName}` : ''} on AuraWatch`}
 	/>
-	<link rel="canonical" href={shareUrl} />
 	<meta property="og:title" content={`${data.list.title} — AuraWatch`} />
-	<meta property="og:url" content={shareUrl} />
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 	<link

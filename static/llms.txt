@@ -1,0 +1,25 @@
+# AuraWatch
+
+> AuraWatch is a free web app that picks something to watch, play, read or listen to from a short description of your mood. You choose a format and a few genres, optionally name titles you already love, and it returns a small set of matches with where to stream, rent or buy them in your region.
+
+AuraWatch is for the "nothing to watch" problem: too many catalogues, no decision. It covers movies, TV series, anime, songs, video games, books and manga, and board games. No account is needed to get picks; signing in lets you save playlists and share them.
+
+## What it does
+
+- Vibe-based picks: describe a mood, pick genres and a decade, get matches with a one-line reason for each
+- "Similar to" search: name a title you like and get picks that share its tone
+- Where to watch: streaming, rental and purchase options for the region you select
+- Group Vibe Rooms: several people join a room, each sets their taste, and the app finds the pick that fits the group
+- Saved playlists: keep picks and share them by link
+
+## Pages
+
+- [Home — get a pick](https://www.aurawatch.org/): the recommendation form
+- [Explore picks](https://www.aurawatch.org/explore): curated lists such as "movies like …" and picks by mood or occasion
+- [Group Vibe Rooms](https://www.aurawatch.org/room): pick something together
+- [Sitemap](https://www.aurawatch.org/sitemap.xml)
+
+## Notes
+
+- Free to use. "Buy on Amazon" links are affiliate links.
+- Title data and artwork come from TMDB, IGDB, Open Library, BoardGameGeek and iTunes. Availability data comes from JustWatch via TMDB.

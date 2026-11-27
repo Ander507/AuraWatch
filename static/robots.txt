@@ -1,5 +1,5 @@
-# https://aurawatch.org
+# https://www.aurawatch.org
 User-agent: *
 Allow: /
 
-Sitemap: https://aurawatch.org/sitemap.xml
+Sitemap: https://www.aurawatch.org/sitemap.xml

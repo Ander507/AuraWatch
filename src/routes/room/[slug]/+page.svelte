@@ -613,7 +613,6 @@
 		name="description"
 		content={`Group vibe room hosted by ${room.creatorName} · ${formatLabel}`}
 	/>
-	<link rel="canonical" href={shareUrl} />
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 	<link

@@ -3,14 +3,25 @@
 	import { onMount } from 'svelte';
 	import { dev } from '$app/environment';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
+	import { page } from '$app/state';
 	import { SITE, seoJsonLd } from '$lib/seo';
 	import { hydrateUiTheme } from '$lib/uiTheme.svelte';
+	import FeedbackWidget from '$lib/components/FeedbackWidget.svelte';
 
 	injectAnalytics({ mode: dev ? 'development' : 'production' });
 
 	let { children } = $props();
 
-	const jsonLd = seoJsonLd();
+	const siteJsonLd = seoJsonLd();
+
+	// pages can hand us their own seo block via load data, otherwise we fall back to the site defaults
+	type PageSeo = { title?: string; description?: string; canonicalPath?: string; jsonLd?: unknown };
+	let seo = $derived((page.data?.seo ?? {}) as PageSeo);
+	let seoTitle = $derived(seo.title || SITE.title);
+	let seoDescription = $derived(seo.description || SITE.description);
+	// every page points at itself, not at the homepage
+	let canonical = $derived(SITE.url + (seo.canonicalPath || page.url.pathname));
+	let jsonLd = $derived(seo.jsonLd ?? siteJsonLd);
 
 	onMount(() => {
 		hydrateUiTheme();
@@ -18,8 +29,8 @@
 </script>
 
 <svelte:head>
-	<title>{SITE.title}</title>
-	<meta name="description" content={SITE.description} />
+	<title>{seoTitle}</title>
+	<meta name="description" content={seoDescription} />
 	<meta name="keywords" content={SITE.keywords} />
 	<meta name="author" content="AuraWatch" />
 	<meta name="robots" content="index, follow, max-image-preview:large" />
@@ -28,18 +39,18 @@
 		name="google-site-verification"
 		content="xsUD-hMJpuROysPiXFy9UytXpXlyX66gkDON_xda4AE"
 	/>
-	<link rel="canonical" href={SITE.url} />
+	<link rel="canonical" href={canonical} />
 
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content={SITE.name} />
-	<meta property="og:url" content={SITE.url} />
-	<meta property="og:title" content={SITE.title} />
-	<meta property="og:description" content={SITE.description} />
+	<meta property="og:url" content={canonical} />
+	<meta property="og:title" content={seoTitle} />
+	<meta property="og:description" content={seoDescription} />
 	<meta property="og:locale" content="en_US" />
 
 	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content={SITE.title} />
-	<meta name="twitter:description" content={SITE.description} />
+	<meta name="twitter:title" content={seoTitle} />
+	<meta name="twitter:description" content={seoDescription} />
 
 	<meta name="application-name" content={SITE.name} />
 	<meta name="apple-mobile-web-app-title" content={SITE.name} />
@@ -60,3 +71,5 @@
 		links. As an Amazon Associate, we earn from qualifying purchases.
 	</footer>
 </div>
+
+<FeedbackWidget />

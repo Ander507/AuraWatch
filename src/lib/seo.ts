@@ -2,7 +2,8 @@
 export const SITE = {
 	name: 'AuraWatch',
 	version: '0.6.3',
-	url: 'https://aurawatch.org',
+	// the bare domain 308s to www, so www is the one we call canonical
+	url: 'https://www.aurawatch.org',
 	title: 'AuraWatch — Can’t Decide What to Watch? Get One Perfect Pick',
 	description:
 		'Stuck scrolling with nothing to watch — or play? AuraWatch picks a movie, TV show, anime, song, or game that matches your vibe — by genre, decade, and titles you already love. Stop decision paralysis.',
