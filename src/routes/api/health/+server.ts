@@ -9,6 +9,7 @@ import {
 import { howManyIgdbCreds, getIgdbAuth } from '$lib/server/igdbAuth';
 import { env } from '$env/dynamic/private';
 import { isTursoConfigured } from '$lib/server/db';
+import { isClaudeConfigured, isGeminiConfigured } from '$lib/server/llm';
 
 /**
  * Lightweight warm-up for Vercel cold starts.
@@ -58,6 +59,12 @@ export const GET: RequestHandler = async () => {
 			igdb: igdbOk,
 			turso: isTursoConfigured(),
 			auth: Boolean((env.AUTH_SECRET || '').trim())
+		},
+		// which llm providers have keys set. claude goes first when both are on.
+		// config check only — no paid claude ping on warm-up
+		providers: {
+			claude: isClaudeConfigured(),
+			gemini: isGeminiConfigured()
 		}
 	});
 };
