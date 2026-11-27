@@ -24,17 +24,27 @@ Last updated: 2026-11-27
 - **SEO**: canonical is now the www domain and per page (root layout reads `page.data.seo`);
   24 prerendered landing pages (`/like/[slug]`, `/vibes/[slug]`) plus `/explore`, data in
   `src/lib/landing/pages.ts`; dynamic `/sitemap.xml`; `static/llms.txt`.
+- **Glass theme** (default for new visitors): a skin over the Minimal layout, not a third markup.
+  State is `ui.glass` in `src/lib/uiTheme.svelte.ts` (key `aurawatch_glass`); glass forces
+  `ui.theme = 'minimal'`, picking Minimal/Desktop turns it off. Visitors with a saved theme and no
+  glass key keep their theme. `src/app.html` sets `data-glass` before first paint. All styling is in
+  `src/lib/styles/glass.css` (every rule under `html[data-glass='on']`, `:not(#g)` beats svelte hashes).
+  With glass off, computed styles on home were diffed with the sheet on vs off in all four
+  Minimal/Desktop light/dark combos: 0 differences.
 
 ## Not verified yet
 
 - A real Discord send from the feedback form (needs the webhook in the Preview environment)
 - A live Claude call (no key)
 - Home page at mobile width and with results showing was only eyeballed, not diffed
+- Glass: SavePickerModal, saved lists, `/lists`, `/list/[slug]`, a live `/room/[slug]` need a
+  signed-in session and were only styled by class, not looked at
+- Glass: new visitors see the aurora + boot mark until hydration (the SSR desktop markup is hidden)
 - Landing page facts worth a glance: runtimes on `movies-under-90-minutes`, years for Ida / Coherence / Shōgun
 
 ## Next
 
-1. Glass theme as a third option next to Minimal and Desktop
+1. Look at the signed-in glass screens listed above
 2. New features (not yet chosen)
 3. Google Search Console: verify the domain and submit `/sitemap.xml`
 
